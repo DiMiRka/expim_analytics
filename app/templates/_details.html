@@ -1,0 +1,32 @@
+<h2>{{ title }}</h2>
+{% if sales %}
+{% if not single %}<p class="caption">Продажи за {{ start | day }} – {{ end | day }}: {{ sales | length }}</p>{% endif %}
+<p class="formula">
+  {{ totals.revenue_kop | money }} − {{ totals.cost_kop | money }} − {{ totals.expenses_kop | money }} =
+  <strong class="{{ 'loss' if totals.profit_kop < 0 }}">{{ totals.profit_kop | money }}</strong>
+</p>
+<p class="caption">Выручка − себестоимость − расходы = прибыль. Маржа {{ totals.margin | percent }}</p>
+
+{% for sale in sales %}
+<article class="sale">
+  <h3>{{ sale.day | day }}, {{ sale.marketplace }}, {{ sale.product }}</h3>
+  <table>
+    <tbody>
+      <tr class="group"><th>Выручка</th><td class="n">{{ sale.revenue_kop | money }}</td></tr>
+      <tr><td>{{ sale.qty }} шт × {{ sale.unit_price_kop | money }}</td><td class="n"></td></tr>
+      <tr class="group"><th>Себестоимость по FIFO</th><td class="n">− {{ sale.cost_kop | money }}</td></tr>
+      {% for lot in lots[sale.sale_id] %}
+      <tr><td>{{ lot.qty }} шт × {{ lot.unit_cost_kop | money }}, партия от {{ lot.day | day }}</td><td class="n">{{ lot.cost_kop | money }}</td></tr>
+      {% endfor %}
+      <tr class="group"><th>Расходы</th><td class="n">− {{ sale.expenses_kop | money }}</td></tr>
+      {% for expense in expenses[sale.sale_id] %}
+      <tr><td>{{ expense_names[expense.kind] }}</td><td class="n">{{ expense.amount_kop | money }}</td></tr>
+      {% endfor %}
+      <tr class="group total"><th>Прибыль</th><td class="n {{ 'loss' if sale.profit_kop < 0 }}">{{ sale.profit_kop | money }}</td></tr>
+    </tbody>
+  </table>
+</article>
+{% endfor %}
+{% else %}
+<p class="empty">За период {{ start | day }} – {{ end | day }} продаж нет.</p>
+{% endif %}

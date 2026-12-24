@@ -1,0 +1,28 @@
+{% import "_fields.html" as fields %}
+<form class="operation" hx-post="/sales" hx-swap="outerHTML" hx-include="#applied-period input" hx-disabled-elt="find button">
+  <h2>Новая продажа</h2>
+  <p class="error" role="alert">{{ error or "" }}</p>
+  <div class="grid">
+    {{ fields.product_field(products, values) }}
+    <label>Площадка
+      <select name="marketplace" required>
+        {% for name in marketplaces %}
+        <option {{ "selected" if name == values.marketplace }}>{{ name }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    {{ fields.day_field(values, today) }}
+    {{ fields.qty_field(values) }}
+    {{ fields.money_field("Цена за единицу", "unit_price", values) }}
+  </div>
+  <fieldset>
+    <legend>Расходы на всю продажу</legend>
+    <div class="grid three">
+      {{ fields.money_field("Комиссия", "commission", values) }}
+      {{ fields.money_field("Логистика", "logistics", values) }}
+      {{ fields.money_field("Реклама", "ads", values) }}
+    </div>
+    <p class="caption">Если расхода не было, поставьте 0.</p>
+  </fieldset>
+  <button type="submit" class="primary">Записать продажу</button>
+</form>

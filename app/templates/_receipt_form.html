@@ -1,0 +1,13 @@
+{% import "_fields.html" as fields %}
+<form class="operation" hx-post="/receipts" hx-swap="outerHTML" hx-include="#applied-period input" hx-disabled-elt="find button">
+  <h2>Новое поступление</h2>
+  <p class="error" role="alert">{{ error or "" }}</p>
+  <div class="grid">
+    {{ fields.product_field(products, values) }}
+    {{ fields.day_field(values, today) }}
+    {{ fields.qty_field(values) }}
+    {{ fields.money_field("Цена закупки", "unit_cost", values) }}
+  </div>
+  <p class="caption">Поступление задним числом изменит себестоимость уже прошедших продаж.</p>
+  <button type="submit" class="primary">Записать поступление</button>
+</form>

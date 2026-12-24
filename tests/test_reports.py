@@ -1,14 +1,11 @@
 from concurrent.futures import ThreadPoolExecutor, wait
 from datetime import date
-from uuid import uuid4
 
 import psycopg
 import pytest
 
 from app import reports
-from app.db import connect, create_schema
 from app.operations import OperationRejected, add_receipt, add_sale
-from app.seed import seed
 
 A = 1
 
@@ -18,29 +15,6 @@ def dec(day):
 
 
 MONTH = dec(1), dec(31)
-
-
-@pytest.fixture
-def schema():
-    name = f"test_{uuid4().hex}"
-    with connect() as admin:
-        admin.execute(f"CREATE SCHEMA {name}")
-        yield name
-        admin.execute(f"DROP SCHEMA {name} CASCADE")
-
-
-@pytest.fixture
-def conn(schema):
-    with connect(options=f"-c search_path={schema}") as conn:
-        create_schema(conn)
-        seed(conn)
-        yield conn
-
-
-@pytest.fixture
-def second_conn(schema, conn):
-    with connect(options=f"-c search_path={schema}") as second:
-        yield second
 
 
 def metrics(row):
@@ -106,11 +80,11 @@ def test_stock_is_shown_as_of_period_end(conn):
 
 
 def test_sale_details(conn):
-    assert [(r["day"], r["qty"], r["cost_kop"]) for r in reports.sale_lots(conn, 1)] == [
+    assert [(r["day"], r["qty"], r["cost_kop"]) for r in reports.sale_lots(conn, [1])] == [
         (dec(1), 1, 800_00),
         (dec(3), 1, 1000_00),
     ]
-    assert [(r["kind"], r["amount_kop"]) for r in reports.sale_expenses(conn, 1)] == [
+    assert [(r["kind"], r["amount_kop"]) for r in reports.sale_expenses(conn, [1])] == [
         ("commission", 300_00),
         ("ads", 150_00),
         ("logistics", 100_00),

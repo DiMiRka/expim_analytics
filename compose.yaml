@@ -17,5 +17,16 @@ services:
       timeout: 3s
       retries: 30
 
+  app:
+    build: .
+    environment:
+      DATABASE_URL: postgresql://expim:expim@db:5432/expim
+      TZ: Europe/Moscow
+    ports:
+      - "127.0.0.1:8055:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+
 volumes:
   db:

@@ -1,0 +1,157 @@
+{% set t = report.totals %}
+{% set period = "start=" ~ report.start.isoformat() ~ "&end=" ~ report.end.isoformat() %}
+
+{% macro details_button(text, filter="") -%}
+<button type="button" class="link" hx-get="/details?{{ period }}{{ filter }}" hx-target="#details">{{ text }}</button>
+{%- endmacro %}
+
+{% macro profit_table(rows, title, key, filter, value) %}
+{% set scale = rows | map(attribute="profit_kop") | map("abs") | max if rows else 0 %}
+<section>
+  <h2>{{ title }}</h2>
+  {% if rows %}
+  <div class="scroll">
+    <table class="clickable">
+      <thead><tr>
+        <th>{{ key }}</th><th class="n">Продано</th><th class="n">Выручка</th><th class="n">Себестоимость</th>
+        <th class="n">Расходы</th><th class="n">Прибыль</th><th class="bar-cell"></th><th class="n">Маржа</th>
+      </tr></thead>
+      <tbody>
+      {% for row in rows %}
+      <tr>
+        <td>{{ details_button(row[value], "&" ~ filter ~ "=" ~ (row[filter] | urlencode)) }}</td>
+        <td class="n">{{ row.qty }} шт</td>
+        <td class="n">{{ row.revenue_kop | money }}</td>
+        <td class="n">{{ row.cost_kop | money }}</td>
+        <td class="n">{{ row.expenses_kop | money }}</td>
+        <td class="n strong {{ 'loss' if row.profit_kop < 0 }}">{{ row.profit_kop | money }}</td>
+        <td class="bar-cell"><span class="bar {{ 'loss' if row.profit_kop < 0 }}" style="width: {{ (row.profit_kop | abs / scale * 100) | round(1) if scale else 0 }}%"></span></td>
+        <td class="n">{{ row.margin | percent }}</td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="empty">За этот период продаж нет.</p>
+  {% endif %}
+</section>
+{% endmacro %}
+
+<section class="summary">
+  <p class="caption">За период {{ report.start | day }} – {{ report.end | day }}. Нажмите на число, чтобы увидеть, из чего оно сложилось.</p>
+  <dl class="equation">
+    <div><dt>Выручка</dt><dd>{{ details_button(t.revenue_kop | money) }}</dd></div>
+    <div class="op" data-op="−"><dt>Себестоимость</dt><dd>{{ details_button(t.cost_kop | money) }}</dd></div>
+    <div class="op" data-op="−"><dt>Расходы</dt><dd>{{ details_button(t.expenses_kop | money) }}</dd></div>
+    <div class="op result {{ 'loss' if t.profit_kop < 0 }}" data-op="="><dt>Прибыль</dt><dd>{{ details_button(t.profit_kop | money) }}</dd></div>
+  </dl>
+  <dl class="secondary">
+    <div><dt>Маржа (прибыль ÷ выручка)</dt><dd>{{ t.margin | percent }}</dd></div>
+    <div><dt>Деньги в остатках на {{ report.end | day }}</dt><dd><a href="#stock">{{ report.stock_kop | money }}</a></dd></div>
+  </dl>
+</section>
+
+{{ profit_table(report.by_product, "Прибыль по товарам", "Товар", "product_id", "product") }}
+{{ profit_table(report.by_marketplace, "Прибыль по площадкам", "Площадка", "marketplace", "marketplace") }}
+
+<div class="columns">
+  <section>
+    <h2>Расходы по видам</h2>
+    {% if t.expenses_kop %}
+    <ul class="expenses">
+      {% for row in report.expenses %}
+      <li class="{{ 'top-expense' if loop.first }}">
+        <span>{{ expense_names[row.kind] }}{% if loop.first %} <small>больше всего</small>{% endif %}</span>
+        <span class="n">{{ row.amount_kop | money }}</span>
+        <span class="n share">{{ (row.amount_kop / t.expenses_kop * 100) | round | int }}%</span>
+        <span class="track"><span class="bar" style="width: {{ (row.amount_kop / t.expenses_kop * 100) | round(1) }}%"></span></span>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="empty">За этот период расходов нет.</p>
+    {% endif %}
+  </section>
+
+  <section id="stock">
+    <h2>Остатки на {{ report.end | day }}</h2>
+    {% if report.stock %}
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Товар</th><th>Партия от</th><th class="n">Осталось</th><th class="n">Цена закупки</th><th class="n">Сумма</th></tr></thead>
+        <tbody>
+        {% for lot in report.stock %}
+        <tr>
+          <td>{{ lot.product }}</td>
+          <td>{{ lot.day | day }}</td>
+          <td class="n">{{ lot.left_qty }} из {{ lot.received_qty }}</td>
+          <td class="n">{{ lot.unit_cost_kop | money }}</td>
+          <td class="n strong">{{ lot.value_kop | money }}</td>
+        </tr>
+        {% endfor %}
+        </tbody>
+        <tfoot><tr><td colspan="4">Всего в остатках</td><td class="n strong">{{ report.stock_kop | money }}</td></tr></tfoot>
+      </table>
+    </div>
+    {% else %}
+    <p class="empty">На эту дату остатков нет.</p>
+    {% endif %}
+  </section>
+</div>
+
+<section>
+  <h2>Продажи</h2>
+  {% if report.sales %}
+  <div class="scroll">
+    <table class="clickable">
+      <thead><tr>
+        <th>Дата</th><th>Площадка</th><th>Товар</th><th class="n">Кол-во</th><th class="n">Цена</th><th class="n">Выручка</th>
+        <th class="n">Себестоимость</th><th class="n">Расходы</th><th class="n">Прибыль</th><th class="n">Маржа</th>
+      </tr></thead>
+      <tbody>
+      {% for sale in report.sales %}
+      <tr>
+        <td>{{ details_button(sale.day | day, "&sale_id=" ~ sale.sale_id) }}</td>
+        <td>{{ sale.marketplace }}</td>
+        <td>{{ sale.product }}</td>
+        <td class="n">{{ sale.qty }} шт</td>
+        <td class="n">{{ sale.unit_price_kop | money }}</td>
+        <td class="n">{{ sale.revenue_kop | money }}</td>
+        <td class="n">{{ sale.cost_kop | money }}</td>
+        <td class="n">{{ sale.expenses_kop | money }}</td>
+        <td class="n strong {{ 'loss' if sale.profit_kop < 0 }}">{{ sale.profit_kop | money }}</td>
+        <td class="n">{{ sale.margin | percent }}</td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="empty">За этот период продаж нет.</p>
+  {% endif %}
+</section>
+
+<section>
+  <h2>Поступления</h2>
+  {% if report.receipts %}
+  <div class="scroll">
+    <table>
+      <thead><tr><th>Дата</th><th>Товар</th><th class="n">Кол-во</th><th class="n">Цена закупки</th><th class="n">Сумма</th></tr></thead>
+      <tbody>
+      {% for receipt in report.receipts %}
+      <tr>
+        <td>{{ receipt.day | day }}</td>
+        <td>{{ receipt.product }}</td>
+        <td class="n">{{ receipt.qty }} шт</td>
+        <td class="n">{{ receipt.unit_cost_kop | money }}</td>
+        <td class="n strong">{{ receipt.amount_kop | money }}</td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="empty">За этот период поступлений нет.</p>
+  {% endif %}
+</section>

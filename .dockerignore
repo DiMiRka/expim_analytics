@@ -1,0 +1,7 @@
+.git
+.idea
+.venv
+**/__pycache__
+.pytest_cache
+*.pdf
+TEST_TASK_EXPIM_CONTEXT.md

@@ -10,10 +10,17 @@ METRICS = """
     ROUND(100.0 * SUM(profit_kop) / NULLIF(SUM(revenue_kop), 0), 2) AS margin
 """
 
+SALES_FILTER = """
+    day BETWEEN %(start)s AND %(end)s
+    AND (%(product_id)s::bigint IS NULL OR product_id = %(product_id)s)
+    AND (%(marketplace)s::text IS NULL OR marketplace = %(marketplace)s)
+    AND (%(sale_id)s::bigint IS NULL OR sale_id = %(sale_id)s)
+"""
+
 TOTALS = f"""
 SELECT {METRICS}
 FROM sale_results
-WHERE day BETWEEN %(start)s AND %(end)s
+WHERE {SALES_FILTER}
 """
 
 BY_PRODUCT = f"""
@@ -66,10 +73,10 @@ WHERE left_qty > 0
 ORDER BY product, day, receipt_id
 """
 
-SALES = """
+SALES = f"""
 SELECT *, ROUND(100.0 * profit_kop / NULLIF(revenue_kop, 0), 2) AS margin
 FROM sale_results
-WHERE day BETWEEN %(start)s AND %(end)s
+WHERE {SALES_FILTER}
 ORDER BY day, sale_id
 """
 
@@ -83,18 +90,23 @@ ORDER BY r.day, r.id
 """
 
 SALE_LOTS = """
-SELECT a.receipt_id, r.day, a.qty, a.unit_cost_kop, a.qty * a.unit_cost_kop AS cost_kop
+SELECT a.sale_id, a.receipt_id, r.day, a.qty, a.unit_cost_kop, a.qty * a.unit_cost_kop AS cost_kop
 FROM fifo_allocations a
 JOIN receipts r ON r.id = a.receipt_id
-WHERE a.sale_id = %(sale_id)s
-ORDER BY r.day, r.id
+WHERE a.sale_id = ANY(%(sale_ids)s)
+ORDER BY a.sale_id, r.day, r.id
 """
 
 SALE_EXPENSES = """
-SELECT kind, amount_kop
+SELECT sale_id, kind, amount_kop
 FROM sale_expenses
-WHERE sale_id = %(sale_id)s
-ORDER BY amount_kop DESC, kind
+WHERE sale_id = ANY(%(sale_ids)s)
+ORDER BY sale_id, amount_kop DESC, kind
+"""
+
+OPERATIONS_PERIOD = """
+SELECT MIN(day) AS first, MAX(day) AS last
+FROM (SELECT day FROM receipts UNION ALL SELECT day FROM sales) AS operation
 """
 
 
@@ -102,8 +114,23 @@ def _period(start: date, end: date) -> dict[str, date]:
     return {"start": start, "end": end}
 
 
-def totals(conn: psycopg.Connection, start: date, end: date) -> dict:
-    return conn.execute(TOTALS, _period(start, end)).fetchone()
+def _sales_filter(
+    start: date,
+    end: date,
+    product_id: int | None = None,
+    marketplace: str | None = None,
+    sale_id: int | None = None,
+) -> dict:
+    return {
+        **_period(start, end),
+        "product_id": product_id,
+        "marketplace": marketplace,
+        "sale_id": sale_id,
+    }
+
+
+def totals(conn: psycopg.Connection, start: date, end: date, **filters) -> dict:
+    return conn.execute(TOTALS, _sales_filter(start, end, **filters)).fetchone()
 
 
 def by_product(conn: psycopg.Connection, start: date, end: date) -> list[dict]:
@@ -122,17 +149,26 @@ def stock(conn: psycopg.Connection, as_of: date) -> list[dict]:
     return conn.execute(STOCK, {"as_of": as_of}).fetchall()
 
 
-def sales(conn: psycopg.Connection, start: date, end: date) -> list[dict]:
-    return conn.execute(SALES, _period(start, end)).fetchall()
+def sales(conn: psycopg.Connection, start: date, end: date, **filters) -> list[dict]:
+    return conn.execute(SALES, _sales_filter(start, end, **filters)).fetchall()
 
 
 def receipts(conn: psycopg.Connection, start: date, end: date) -> list[dict]:
     return conn.execute(RECEIPTS, _period(start, end)).fetchall()
 
 
-def sale_lots(conn: psycopg.Connection, sale_id: int) -> list[dict]:
-    return conn.execute(SALE_LOTS, {"sale_id": sale_id}).fetchall()
+def sale_lots(conn: psycopg.Connection, sale_ids: list[int]) -> list[dict]:
+    return conn.execute(SALE_LOTS, {"sale_ids": sale_ids}).fetchall()
 
 
-def sale_expenses(conn: psycopg.Connection, sale_id: int) -> list[dict]:
-    return conn.execute(SALE_EXPENSES, {"sale_id": sale_id}).fetchall()
+def sale_expenses(conn: psycopg.Connection, sale_ids: list[int]) -> list[dict]:
+    return conn.execute(SALE_EXPENSES, {"sale_ids": sale_ids}).fetchall()
+
+
+def operations_period(conn: psycopg.Connection) -> tuple[date | None, date | None]:
+    row = conn.execute(OPERATIONS_PERIOD).fetchone()
+    return row["first"], row["last"]
+
+
+def products(conn: psycopg.Connection) -> list[dict]:
+    return conn.execute("SELECT id, name FROM products ORDER BY name").fetchall()

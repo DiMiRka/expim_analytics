@@ -1,4 +1,6 @@
 import os
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 
 import psycopg
@@ -16,3 +18,11 @@ def connect(**options) -> psycopg.Connection:
 def create_schema(conn: psycopg.Connection) -> None:
     with conn.transaction():
         conn.execute(SCHEMA.read_text(encoding="utf-8"))
+
+
+@contextmanager
+def snapshot(conn: psycopg.Connection) -> Iterator[None]:
+    """Все запросы внутри видят одно состояние базы, иначе итог и таблицы могут разойтись"""
+    with conn.transaction():
+        conn.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
+        yield
