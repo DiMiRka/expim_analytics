@@ -1,6 +1,14 @@
 {$SITE_ADDRESS} {
-	basic_auth {
-		{$SITE_USER} {$SITE_PASSWORD_HASH}
+	handle /open/{$SITE_LINK_TOKEN} {
+		header Set-Cookie "site_link={$SITE_LINK_TOKEN}; Path=/; Max-Age=2592000; Secure; HttpOnly; SameSite=Lax"
+		redir * / 302
 	}
-	reverse_proxy app:8000
+
+	handle {
+		@without_link not header_regexp Cookie "(^|; )site_link={$SITE_LINK_TOKEN}(;|$)"
+		basic_auth @without_link {
+			{$SITE_USER} {$SITE_PASSWORD_HASH}
+		}
+		reverse_proxy app:8000
+	}
 }

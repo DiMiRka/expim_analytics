@@ -12,6 +12,7 @@ services:
       SITE_ADDRESS: ${SITE_ADDRESS:?укажите адрес сайта в .env}
       SITE_USER: ${SITE_USER:?укажите логин в .env}
       SITE_PASSWORD_HASH: ${SITE_PASSWORD_HASH:?задайте пароль командой sh deploy/set-password.sh}
+      SITE_LINK_TOKEN: ${SITE_LINK_TOKEN:?создайте ссылку командой sh deploy/new-link.sh}
     ports:
       - "80:80"
       - "443:443"
