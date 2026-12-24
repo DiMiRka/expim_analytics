@@ -5,6 +5,7 @@ import psycopg
 
 from app.db.connection import snapshot
 from app.reports import queries
+from app.reports.reconciliation import reconcile
 
 
 class PeriodError(Exception):
@@ -23,7 +24,7 @@ def build_report(conn: psycopg.Connection, start: date | None, end: date | None)
             "by_marketplace": queries.by_marketplace(conn, start, end),
             "expenses": queries.expenses_by_kind(conn, start, end),
             "stock": stock,
-            "stock_kop": sum(lot["value_kop"] for lot in stock),
+            "reconciliation": reconcile(conn, end, stock),
             "sales": queries.sales(conn, start, end),
             "receipts": queries.receipts(conn, start, end),
             "sync_runs": queries.sync_runs(conn),

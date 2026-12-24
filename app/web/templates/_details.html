@@ -23,7 +23,7 @@
       {% for expense in expenses[sale.sale_id] %}
       <tr><td>{{ expense_names[expense.kind] }}</td><td class="n">{{ expense.amount_kop | money }}</td></tr>
       {% endfor %}
-      <tr class="group total"><th>Прибыль</th><td class="n {{ 'loss' if sale.profit_kop < 0 }}">{{ sale.profit_kop | money }}</td></tr>
+      <tr class="group total"><th>Прибыль</th><td class="n {{ 'loss' if (sale.profit_kop or 0) < 0 }}">{{ sale.profit_kop | money }}</td></tr>
     </tbody>
   </table>
 </article>

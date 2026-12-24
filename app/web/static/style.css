@@ -25,18 +25,18 @@ a { color: var(--accent); }
 .loss { color: var(--loss); }
 
 button, input, select { font: inherit; color: inherit; }
-button { padding: 8px 14px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); cursor: pointer; white-space: nowrap; }
+button { padding: 8px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); cursor: pointer; white-space: nowrap; }
 button:hover { border-color: var(--accent); }
 button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
 button:disabled { opacity: .6; cursor: progress; }
 input, select { width: 100%; padding: 8px 10px; border: 1px solid #b9bec7; border-radius: 6px; background: var(--surface); }
 :focus-visible { outline: 3px solid #84b9f3; outline-offset: 1px; }
 
-.top { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; padding: 12px max(16px, calc((100vw - 1120px) / 2)); background: var(--surface); border-bottom: 1px solid var(--line); }
+.top { display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: center; padding: 12px max(16px, calc((100vw - 1120px) / 2)); background: var(--surface); border-bottom: 1px solid var(--line); }
 .brand { font-weight: 700; font-size: 20px; color: var(--ink); text-decoration: none; }
-.period { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+.period { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .period label { display: flex; gap: 6px; align-items: center; }
-.period input { width: auto; }
+.period input { width: auto; padding: 8px 6px; }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
 
 main { max-width: 1152px; margin: 0 auto; padding: 16px; }
@@ -55,6 +55,13 @@ dt { color: var(--muted); font-size: 14px; }
 .equation .result.op::before { font-size: 36px; bottom: -2px; }
 .secondary { display: flex; flex-wrap: wrap; gap: 12px 40px; padding-top: 16px; border-top: 1px solid var(--line); }
 .secondary dd { font-size: 22px; font-weight: 600; }
+
+.check { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); font-size: 15px; }
+.check summary { cursor: pointer; }
+.check ul { margin: 8px 0 0; padding: 0; list-style: none; }
+.check li { padding: 3px 0; }
+.check .caption { margin-top: 8px; }
+.alarm { margin-bottom: 16px; padding: 12px 16px; border-left: 4px solid var(--loss); background: #fdecea; color: var(--loss); font-weight: 600; }
 
 .link { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; text-decoration: underline; text-decoration-color: #b9bec7; text-decoration-thickness: 1px; text-underline-offset: 4px; }
 .link:hover { color: var(--accent); text-decoration-color: currentColor; }

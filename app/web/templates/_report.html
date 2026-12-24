@@ -1,4 +1,5 @@
 {% set t = report.totals %}
+{% set check = report.reconciliation %}
 {% set period = "start=" ~ report.start.isoformat() ~ "&end=" ~ report.end.isoformat() %}
 
 {% macro details_button(text, filter="") -%}
@@ -38,6 +39,10 @@
 </section>
 {% endmacro %}
 
+{% if not check.ok %}
+<p class="alarm" role="alert">Цифры не сходятся. Не принимайте решений по этому отчёту, пока расхождение не исправлено. Что именно не сошлось, показано ниже.</p>
+{% endif %}
+
 <section class="summary">
   <p class="caption">За период {{ report.start | day }} – {{ report.end | day }}. Нажмите на число, чтобы увидеть, из чего оно сложилось.</p>
   <dl class="equation">
@@ -48,8 +53,22 @@
   </dl>
   <dl class="secondary">
     <div><dt>Маржа (прибыль ÷ выручка)</dt><dd>{{ t.margin | percent }}</dd></div>
-    <div><dt>Деньги в остатках на {{ report.end | day }}</dt><dd><a href="#stock">{{ report.stock_kop | money }}</a></dd></div>
+    <div><dt>Деньги в остатках на {{ report.end | day }}</dt><dd><a href="#stock">{{ check.stock_kop | money }}</a></dd></div>
   </dl>
+  <details class="check" {{ "open" if not check.ok }}>
+    <summary>
+      {% if check.ok %}✓ Цифры сходятся:{% else %}<strong class="loss">✗ Цифры не сходятся:</strong>{% endif %}
+      закуплено {{ check.purchased_kop | money }}, себестоимость проданного {{ check.sold_kop | money }}, остатки {{ check.stock_kop | money }}
+    </summary>
+    <p class="caption">Сверка идёт с начала учёта по {{ report.end | day }}, а не за выбранный период: остаток складывается из всех прошлых операций.</p>
+    <ul>
+      {% for item in check.checks %}
+      <li>{{ "✗" if item.problems else "✓" }} {{ item.name }}
+        {% for problem in item.problems %}<p class="loss">{{ problem }}</p>{% endfor %}
+      </li>
+      {% endfor %}
+    </ul>
+  </details>
 </section>
 
 {{ profit_table(report.by_product, "Прибыль по товарам", "Товар", "product_id", "product") }}
@@ -91,7 +110,7 @@
         </tr>
         {% endfor %}
         </tbody>
-        <tfoot><tr><td colspan="4">Всего в остатках</td><td class="n strong">{{ report.stock_kop | money }}</td></tr></tfoot>
+        <tfoot><tr><td colspan="4">Всего в остатках</td><td class="n strong">{{ check.stock_kop | money }}</td></tr></tfoot>
       </table>
     </div>
     {% else %}
@@ -120,7 +139,7 @@
         <td class="n">{{ sale.revenue_kop | money }}</td>
         <td class="n">{{ sale.cost_kop | money }}</td>
         <td class="n">{{ sale.expenses_kop | money }}</td>
-        <td class="n strong {{ 'loss' if sale.profit_kop < 0 }}">{{ sale.profit_kop | money }}</td>
+        <td class="n strong {{ 'loss' if (sale.profit_kop or 0) < 0 }}">{{ sale.profit_kop | money }}</td>
         <td class="n">{{ sale.margin | percent }}</td>
       </tr>
       {% endfor %}

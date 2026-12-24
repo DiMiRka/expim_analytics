@@ -7,7 +7,9 @@ MOSCOW = ZoneInfo("Europe/Moscow")
 EXPENSE_NAMES = {"commission": "Комиссия", "logistics": "Логистика", "ads": "Реклама"}
 
 
-def money(kop: int) -> str:
+def money(kop: int | None) -> str:
+    if kop is None:
+        return "—"
     rub, rest = divmod(abs(kop), 100)
     text = f"{rub:,}".replace(",", "\u00a0")
     if rest:

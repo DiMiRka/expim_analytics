@@ -83,6 +83,21 @@ def test_operation_outside_period_is_reported(client):
     assert "вне выбранного периода" in json.loads(response.headers["HX-Trigger"])["operation-saved"]
 
 
+def test_page_warns_when_figures_do_not_match(client, conn):
+    page = text(client.get("/", params={"start": "2026-12-06", "end": "2026-12-07"}))
+    assert "✓ Цифры сходятся: закуплено 6 800 ₽, себестоимость проданного 4 000 ₽, остатки 2 800 ₽" in page
+    assert "Не принимайте решений" not in page
+
+    conn.execute("DELETE FROM fifo_allocations WHERE sale_id = 3")
+
+    page = text(client.get("/"))
+    details = text(client.get("/details", params={"start": "2026-12-07", "end": "2026-12-07"}))
+    assert "✗ Цифры не сходятся" in page
+    assert "Не принимайте решений" in page
+    assert "2 400 ₽ — 440 ₽ — —" in page
+    assert "Прибыль —" in details
+
+
 def test_sync_shows_result_and_journal(client):
     assert "Загрузок ещё не было" in text(client.get("/"))
 
