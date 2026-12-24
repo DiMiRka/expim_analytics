@@ -1,0 +1,14 @@
+<form class="operation" hx-post="/sync" hx-swap="outerHTML" hx-disabled-elt="find button">
+  <h2>Загрузка продаж с площадок</h2>
+  <p class="error" role="alert"></p>
+  <fieldset>
+    <legend>Какой ответ вернёт имитация API</legend>
+    <label class="choice"><input type="radio" name="corrected" value="false" {{ "checked" if not corrected }}> Обычный: известные и новые продажи</label>
+    <label class="choice"><input type="radio" name="corrected" value="true" {{ "checked" if corrected }}> Исправленный: продажи 05.12 и 06.12 изменены задним числом</label>
+  </fieldset>
+  <p class="caption">Повторная загрузка не создаёт дублей. Если продаже не хватило остатка, добавьте поступление и загрузите ещё раз.</p>
+  <button type="submit" class="primary">Загрузить</button>
+  {% if runs %}
+  <div role="status">{% include "_sync_runs.html" %}</div>
+  {% endif %}
+</form>

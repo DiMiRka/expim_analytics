@@ -1,8 +1,22 @@
 from datetime import date
+from typing import Literal
 
 import psycopg
 
 from app.inventory.fifo import NotEnoughStock, Receipt, Sale, allocate
+
+ImportStatus = Literal["created", "updated", "unchanged"]
+
+STORED_SALE = """
+SELECT s.id, s.product_id, s.day, s.qty, s.unit_price_kop,
+       SUM(e.amount_kop) FILTER (WHERE e.kind = 'commission')::bigint AS commission,
+       SUM(e.amount_kop) FILTER (WHERE e.kind = 'logistics')::bigint AS logistics,
+       SUM(e.amount_kop) FILTER (WHERE e.kind = 'ads')::bigint AS ads
+FROM sales s
+JOIN sale_expenses e ON e.sale_id = s.id
+WHERE s.marketplace = %s AND s.external_id = %s
+GROUP BY s.id
+"""
 
 
 class OperationRejected(Exception):
@@ -33,14 +47,16 @@ def add_sale(
     commission_kop: int = 0,
     logistics_kop: int = 0,
     ads_kop: int = 0,
+    external_id: str | None = None,
 ) -> int:
     try:
         with conn.transaction():
             _lock_product(conn, product_id)
             sale_id = conn.execute(
-                "INSERT INTO sales (product_id, marketplace, day, qty, unit_price_kop)"
-                " VALUES (%s, %s, %s, %s, %s) RETURNING id",
-                (product_id, marketplace, day, qty, unit_price_kop),
+                "INSERT INTO sales"
+                " (product_id, marketplace, day, qty, unit_price_kop, external_id)"
+                " VALUES (%s, %s, %s, %s, %s, %s) RETURNING id",
+                (product_id, marketplace, day, qty, unit_price_kop, external_id),
             ).fetchone()["id"]
             conn.cursor().executemany(
                 "INSERT INTO sale_expenses (sale_id, kind, amount_kop) VALUES (%s, %s, %s)",
@@ -52,12 +68,73 @@ def add_sale(
             )
             recalc_fifo(conn, product_id)
     except NotEnoughStock as error:
-        if error.sale.id == sale_id:
-            raise OperationRejected(f"Продажа не записана. {error}") from error
-        raise OperationRejected(
-            f"Продажа не записана: из-за неё не хватит товара на более позднюю продажу. {error}"
-        ) from error
+        raise _rejected("Продажа не записана", sale_id, error) from error
     return sale_id
+
+
+def import_sale(
+    conn: psycopg.Connection,
+    external_id: str,
+    product_id: int,
+    marketplace: str,
+    day: date,
+    qty: int,
+    unit_price_kop: int,
+    commission_kop: int,
+    logistics_kop: int,
+    ads_kop: int,
+) -> tuple[ImportStatus, dict[str, tuple]]:
+    """Записывает продажу с площадки по её номеру, повтор не создаёт дубль.
+    Возвращает статус и изменившиеся поля: старое и новое значение"""
+    incoming = {
+        "product_id": product_id,
+        "day": day,
+        "qty": qty,
+        "unit_price_kop": unit_price_kop,
+        "commission": commission_kop,
+        "logistics": logistics_kop,
+        "ads": ads_kop,
+    }
+    with conn.transaction():
+        _lock_product(conn, product_id)
+        stored = conn.execute(STORED_SALE, (marketplace, external_id)).fetchone()
+        if stored is None:
+            add_sale(
+                conn, product_id, marketplace, day, qty, unit_price_kop,
+                commission_kop, logistics_kop, ads_kop, external_id,
+            )
+            return "created", {}
+
+        sale_id = stored.pop("id")
+        changes = {
+            field: (stored[field], value)
+            for field, value in incoming.items()
+            if stored[field] != value
+        }
+        if not changes:
+            return "unchanged", {}
+        if "product_id" in changes:
+            raise OperationRejected("У записанной продажи другой товар, нужна ручная проверка")
+
+        conn.execute(
+            "UPDATE sales SET day = %s, qty = %s, unit_price_kop = %s WHERE id = %s",
+            (day, qty, unit_price_kop, sale_id),
+        )
+        conn.cursor().executemany(
+            "UPDATE sale_expenses SET amount_kop = %s WHERE sale_id = %s AND kind = %s",
+            [(incoming[kind], sale_id, kind) for kind in ("commission", "logistics", "ads")],
+        )
+        try:
+            recalc_fifo(conn, product_id)
+        except NotEnoughStock as error:
+            raise _rejected("Изменение не записано", sale_id, error) from error
+    return "updated", changes
+
+
+def _rejected(action: str, sale_id: int, error: NotEnoughStock) -> OperationRejected:
+    if error.sale.id == sale_id:
+        return OperationRejected(f"{action}. {error}")
+    return OperationRejected(f"{action}: не хватит товара на более позднюю продажу. {error}")
 
 
 def _lock_product(conn: psycopg.Connection, product_id: int) -> None:

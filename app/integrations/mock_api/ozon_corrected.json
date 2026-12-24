@@ -1,0 +1,62 @@
+{
+  "result": {
+    "postings": [
+      {
+        "posting_number": "39215400-0001",
+        "in_process_at": "2026-12-05T09:12:00Z",
+        "products": [
+          {
+            "sku": 1482003911,
+            "quantity": 1,
+            "price": "1500.00",
+            "commission": "150.00",
+            "logistics": "100.00",
+            "advertising": "150.00"
+          }
+        ]
+      },
+      {
+        "posting_number": "39215400-0002",
+        "in_process_at": "2026-12-07T11:40:00Z",
+        "products": [
+          {
+            "sku": 1482003954,
+            "quantity": 2,
+            "price": "1200.00",
+            "commission": "240.00",
+            "logistics": "120.00",
+            "advertising": "80.00"
+          }
+        ]
+      },
+      {
+        "posting_number": "39215400-0003",
+        "in_process_at": "2026-12-08T22:10:00Z",
+        "products": [
+          {
+            "sku": 1482003954,
+            "quantity": 1,
+            "price": "1200.00",
+            "commission": "120.00",
+            "logistics": "60.00",
+            "advertising": "40.00"
+          }
+        ]
+      },
+      {
+        "posting_number": "39215400-0004",
+        "in_process_at": "2026-12-10T08:05:00Z",
+        "products": [
+          {
+            "sku": 1482003911,
+            "quantity": 2,
+            "price": "1500.00",
+            "commission": "300.00",
+            "logistics": "100.00",
+            "advertising": "150.00"
+          }
+        ]
+      }
+    ]
+  }
+}

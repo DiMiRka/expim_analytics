@@ -26,6 +26,7 @@ def build_report(conn: psycopg.Connection, start: date | None, end: date | None)
             "stock_kop": sum(lot["value_kop"] for lot in stock),
             "sales": queries.sales(conn, start, end),
             "receipts": queries.receipts(conn, start, end),
+            "sync_runs": queries.sync_runs(conn),
         }
 
 

@@ -8,7 +8,7 @@ from fastapi.responses import HTMLResponse
 
 from app.inventory.operations import OperationRejected, add_receipt, add_sale
 from app.inventory.products import list_products
-from app.web import formatting
+from app import formatting
 from app.web.dependencies import Conn
 from app.web.forms import (
     MARKETPLACES,

@@ -83,6 +83,18 @@ def test_operation_outside_period_is_reported(client):
     assert "вне выбранного периода" in json.loads(response.headers["HX-Trigger"])["operation-saved"]
 
 
+def test_sync_shows_result_and_journal(client):
+    assert "Загрузок ещё не было" in text(client.get("/"))
+
+    response = client.post("/sync", data={"corrected": "false"})
+
+    assert response.headers["HX-Trigger"] == "report-changed"
+    assert "Продажа не записана. На 10.12.2026 доступно 0 шт" in text(response)
+    page = text(client.get("/"))
+    assert "Прибыль 2 290 ₽" in page
+    assert "39215400-0004/1482003911 от 10.12.2026" in page
+
+
 @pytest.mark.parametrize(
     ("change", "message"),
     [

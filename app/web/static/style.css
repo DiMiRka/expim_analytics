@@ -94,13 +94,17 @@ dialog::backdrop { background: rgb(20 25 35 / 45%); }
 .sale .group th, .sale .group td { padding-top: 8px; font-weight: 600; }
 .sale .total th, .sale .total td { border-top: 1px solid var(--line); }
 
-.operation { display: grid; gap: 16px; }
+.operation { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 .operation h2 { margin: 0; }
 .operation label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
 .operation input, .operation select { color: var(--ink); font-size: 16px; }
 .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .grid.three { grid-template-columns: repeat(3, 1fr); margin-bottom: 8px; }
-fieldset { margin: 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 6px; }
+.operation .choice { display: flex; gap: 8px; align-items: baseline; padding: 4px 0; color: var(--ink); }
+.operation .choice input { width: auto; }
+.runs .message td { padding-top: 0; color: var(--muted); font-size: 14px; white-space: normal; }
+.runs tr:has(+ .message) td { border-bottom: 0; }
+fieldset { min-width: 0; margin: 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 6px; }
 
 @media (max-width: 760px) {
   .actions { margin-left: 0; }

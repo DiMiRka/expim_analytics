@@ -1,5 +1,8 @@
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal
+from zoneinfo import ZoneInfo
+
+MOSCOW = ZoneInfo("Europe/Moscow")
 
 EXPENSE_NAMES = {"commission": "Комиссия", "logistics": "Логистика", "ads": "Реклама"}
 
@@ -20,3 +23,7 @@ def percent(value: Decimal | None) -> str:
 
 def day(value: date) -> str:
     return f"{value:%d.%m.%Y}"
+
+
+def moment(value: datetime) -> str:
+    return f"{value.astimezone(MOSCOW):%d.%m.%Y %H:%M}"

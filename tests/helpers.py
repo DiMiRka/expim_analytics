@@ -3,6 +3,7 @@ from datetime import date
 from app.reports import queries
 
 PRODUCT_A = 1
+PRODUCT_B = 2
 
 
 def dec(day):

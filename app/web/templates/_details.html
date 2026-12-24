@@ -10,6 +10,7 @@
 {% for sale in sales %}
 <article class="sale">
   <h3>{{ sale.day | day }}, {{ sale.marketplace }}, {{ sale.product }}</h3>
+  <p class="caption">{% if sale.external_id %}Номер на площадке: {{ sale.external_id }}{% else %}Введена вручную{% endif %}</p>
   <table>
     <tbody>
       <tr class="group"><th>Выручка</th><td class="n">{{ sale.revenue_kop | money }}</td></tr>

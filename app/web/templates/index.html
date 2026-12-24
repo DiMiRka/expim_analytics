@@ -20,15 +20,16 @@
       {% if start or end %}<a href="/">Весь период</a>{% endif %}
     </form>
     <div class="actions">
-      <button type="button" data-open="receipt-dialog">Добавить поступление</button>
-      <button type="button" class="primary" data-open="sale-dialog">Добавить продажу</button>
+      <button type="button" data-open="sync-dialog">Загрузить с площадок</button>
+      <button type="button" data-open="receipt-dialog">+ Поступление</button>
+      <button type="button" class="primary" data-open="sale-dialog">+ Продажа</button>
     </div>
   </header>
 
   <main>
     <p id="flash" role="status"></p>
     <div id="applied-period" hidden
-         hx-get="/" hx-trigger="operation-saved from:body" hx-include="#applied-period input"
+         hx-get="/" hx-trigger="operation-saved from:body, report-changed from:body" hx-include="#applied-period input"
          hx-select="#report" hx-target="#report" hx-swap="outerHTML">
       <input type="hidden" name="start" value="{{ start }}">
       <input type="hidden" name="end" value="{{ end }}">
@@ -45,6 +46,10 @@
   <dialog id="details-dialog" aria-label="Из чего сложились цифры">
     <button type="button" class="close" data-close aria-label="Закрыть">×</button>
     <div id="details"></div>
+  </dialog>
+  <dialog id="sync-dialog" aria-label="Загрузка продаж с площадок">
+    <button type="button" class="close" data-close aria-label="Закрыть">×</button>
+    {% include "_sync_form.html" %}
   </dialog>
   <dialog id="receipt-dialog" aria-label="Новое поступление">
     <button type="button" class="close" data-close aria-label="Закрыть">×</button>

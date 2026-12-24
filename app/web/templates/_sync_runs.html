@@ -1,0 +1,23 @@
+<div class="scroll">
+  <table class="runs">
+    <thead><tr>
+      <th>Площадка</th><th>Когда</th><th class="n">Новых</th><th class="n">Изменено</th>
+      <th class="n">Без изменений</th><th class="n">Не загружено</th>
+    </tr></thead>
+    {% for run in runs %}
+    <tbody>
+      <tr>
+        <td>{{ run.marketplace }}{% if run.status == "failed" %} <span class="loss">ошибка</span>{% elif run.status == "running" %} <span class="loss">не завершена</span>{% endif %}</td>
+        <td>{{ run.started_at | moment }}</td>
+        <td class="n">{{ run.created }}</td>
+        <td class="n">{{ run.updated }}</td>
+        <td class="n">{{ run.unchanged }}</td>
+        <td class="n {{ 'loss strong' if run.rejected }}">{{ run.rejected }}</td>
+      </tr>
+      {% for message in run.messages %}
+      <tr class="message"><td colspan="6">{{ message }}</td></tr>
+      {% endfor %}
+    </tbody>
+    {% endfor %}
+  </table>
+</div>

@@ -155,3 +155,13 @@
   <p class="empty">За этот период поступлений нет.</p>
   {% endif %}
 </section>
+
+<section>
+  <h2>Последние загрузки с площадок</h2>
+  {% if report.sync_runs %}
+  {% set runs = report.sync_runs %}
+  {% include "_sync_runs.html" %}
+  {% else %}
+  <p class="empty">Загрузок ещё не было.</p>
+  {% endif %}
+</section>

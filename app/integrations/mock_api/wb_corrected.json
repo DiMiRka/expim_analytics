@@ -1,0 +1,22 @@
+[
+  {
+    "srid": "srid-7001",
+    "date": "2026-12-06T14:20:00",
+    "nmId": 21548871,
+    "quantity": 1,
+    "retailPrice": 1500,
+    "commissionRub": 150,
+    "deliveryRub": 120,
+    "promotionRub": 100
+  },
+  {
+    "srid": "srid-7002",
+    "date": "2026-12-08T10:03:00",
+    "nmId": 21548871,
+    "quantity": 1,
+    "retailPrice": 1600,
+    "commissionRub": 160,
+    "deliveryRub": 50.0,
+    "promotionRub": 90
+  }
+]
