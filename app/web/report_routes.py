@@ -6,7 +6,7 @@ from fastapi.responses import HTMLResponse
 from app import formatting
 from app.inventory.products import list_products
 from app.reports.builder import PeriodError, build_details, build_report
-from app.web.dependencies import Conn
+from app.web.dependencies import Assistant, Conn
 from app.web.forms import FormError, parse_day
 from app.web.templating import templates
 
@@ -14,13 +14,14 @@ router = APIRouter(default_response_class=HTMLResponse)
 
 
 @router.get("/")
-def index(request: Request, conn: Conn, start: str = "", end: str = ""):
+def index(request: Request, conn: Conn, assistant: Assistant, start: str = "", end: str = ""):
     context = {
         "start": start,
         "end": end,
         "products": list_products(conn),
         "today": date.today().isoformat(),
         "values": {},
+        "assistant": assistant,
     }
     status = 200
     try:

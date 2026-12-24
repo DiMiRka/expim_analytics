@@ -113,6 +113,20 @@ dialog::backdrop { background: rgb(20 25 35 / 45%); }
 .runs tr:has(+ .message) td { border-bottom: 0; }
 fieldset { min-width: 0; margin: 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 6px; }
 
+.chat { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
+.chat:not(:empty) { margin: 12px 0 20px; }
+.turn { display: grid; gap: 8px; justify-items: start; overflow-wrap: anywhere; }
+.turn .question { justify-self: end; max-width: 85%; padding: 8px 12px; border-radius: 10px; background: var(--track); }
+.turn .answer { white-space: pre-line; }
+.turn .doubt { padding: 8px 12px; border-left: 4px solid var(--top-expense); background: #fef1ea; font-size: 14px; }
+.chat:not(:empty) + form .samples { display: none; }
+.samples { display: flex; flex-wrap: wrap; gap: 8px; }
+.samples button { padding: 6px 10px; font-size: 14px; white-space: normal; text-align: left; }
+.operation .htmx-indicator { display: none; }
+.operation.htmx-request .htmx-indicator { display: block; }
+.steps { margin: 12px 0 0; padding-left: 20px; }
+.steps li { padding: 4px 0; }
+
 @media (max-width: 760px) {
   .actions { margin-left: 0; }
   .columns { grid-template-columns: minmax(0, 1fr); gap: 0; }

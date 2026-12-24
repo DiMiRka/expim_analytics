@@ -1,0 +1,14 @@
+<article class="turn">
+  <p class="question">{{ question }}</p>
+  {% if error %}
+  <p class="error" role="alert">{{ error }}</p>
+  {% else %}
+  <p class="answer">{{ answer.text }}</p>
+  {% if answer.missing_figures %}
+  <p class="doubt">Проверьте: {{ answer.missing_figures | join(", ") }}. В прочитанных отчётах таких чисел нет, модель посчитала их сама</p>
+  {% endif %}
+  <p class="caption">{% if answer.sources %}Прочитано: {{ answer.sources | join("; ") }}{% else %}Ответ дан без обращения к отчётам{% endif %}</p>
+  <input type="hidden" name="asked" value="{{ question }}">
+  <input type="hidden" name="answered" value="{{ answer.text }}">
+  {% endif %}
+</article>

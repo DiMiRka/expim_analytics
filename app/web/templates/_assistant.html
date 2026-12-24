@@ -1,0 +1,25 @@
+<h2>Вопрос по отчётам</h2>
+{% if assistant.model %}
+<div id="assistant-log" class="chat" aria-live="polite"></div>
+<form id="assistant-form" class="operation" hx-post="/assistant" hx-target="#assistant-log" hx-swap="beforeend"
+      hx-include="#applied-period input, #assistant-log input" hx-disabled-elt="find button.primary">
+  <div class="samples">
+    {% for sample in ["Почему прибыль именно такая?", "На чём можно сэкономить?", "Почему WB приносит меньше, чем Ozon?", "Сколько денег в остатках?"] %}
+    <button type="button" data-question>{{ sample }}</button>
+    {% endfor %}
+  </div>
+  <p class="error" role="alert" data-failure="Сервер не ответил. Задайте вопрос ещё раз."></p>
+  <label>Ваш вопрос <input name="question" required maxlength="1000" autocomplete="off"></label>
+  <button type="submit" class="primary">Спросить</button>
+  <p class="caption htmx-indicator" role="status">Читаю отчёты, это может занять до минуты…</p>
+  <p class="caption">Вопрос и цифры отчётов уходят модели {{ assistant.model.name }}. Записать операцию ассистент не может.</p>
+</form>
+{% else %}
+{% if assistant.problem %}<p class="error" role="alert">{{ assistant.problem }}</p>{% endif %}
+<p>Ассистент не подключён. Отчёты работают и без него.</p>
+<ol class="steps">
+  <li>Скопируйте файл <code>.env.example</code> в <code>.env</code></li>
+  <li>Впишите в него ключ <code>LLM_API_KEY</code>, где его взять, написано в README</li>
+  <li>Перезапустите проект: <code>docker compose up -d --wait</code></li>
+</ol>
+{% endif %}

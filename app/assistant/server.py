@@ -1,3 +1,4 @@
+from collections import Counter
 from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import date
@@ -35,6 +36,7 @@ server = MCPServer(
 def profit_report(start: date | None = None, end: date | None = None) -> dict[str, Any]:
     """Выручка, себестоимость, расходы, прибыль и маржа: итог, по товарам, по площадкам, расходы по видам.
 
+    Виды расходов здесь только общие. Комиссию, логистику и рекламу одной площадки или товара даёт sales_details.
     Без дат отчёт строится по всем операциям.
     """
     with _database() as conn:
@@ -73,9 +75,10 @@ def sales_details(
     product_id: int | None = None,
     marketplace: Literal["Ozon", "WB"] | None = None,
 ) -> dict[str, Any]:
-    """Продажи за период: из каких партий списан товар и какие были расходы. Объясняет, откуда взялась прибыль.
+    """Продажи за период, при желании по одному товару или площадке. Объясняет, откуда взялась прибыль.
 
-    product_id можно взять из profit_report или stock_report.
+    Расходы по видам (комиссия, логистика, реклама) для товара или площадки, а по каждой продаже ещё и партии,
+    из которых списан товар. product_id можно взять из profit_report или stock_report.
     """
     with _database() as conn:
         product = queries.product_name(conn, product_id) if product_id is not None else None
@@ -90,6 +93,7 @@ def sales_details(
         "product": product,
         "marketplace": marketplace,
         "totals": _in_rubles(details["totals"]),
+        "expenses": _expenses(_total_by_kind(details["expenses"])),
         "sales_count": len(sales),
         "sales": [
             {
@@ -130,6 +134,14 @@ def _in_rubles(row: dict) -> dict:
             key = "margin_percent"
         result[key] = float(value) if isinstance(value, Decimal) else value
     return result
+
+
+def _total_by_kind(expenses_by_sale: dict[int, list[dict]]) -> list[dict]:
+    total = Counter()
+    for rows in expenses_by_sale.values():
+        for row in rows:
+            total[row["kind"]] += row["amount_kop"]
+    return [{"kind": kind, "amount_kop": amount} for kind, amount in total.most_common()]
 
 
 def _expenses(rows: list[dict]) -> list[dict]:

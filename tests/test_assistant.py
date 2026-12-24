@@ -101,6 +101,19 @@ def test_sales_details_show_lots_and_expenses():
     }
 
 
+def test_marketplace_expenses_are_split_by_kind():
+    december = {"start": "2026-12-01", "end": "2026-12-31"}
+
+    ozon, wb = (answer("sales_details", **december, marketplace=name) for name in ("Ozon", "WB"))
+    everything = answer("profit_report")
+
+    def by_kind(report):
+        return {row["kind"]: row["amount_rub"] for row in report["expenses"]}
+
+    assert sum(by_kind(wb).values()) == wb["totals"]["expenses_rub"] > 0
+    assert {kind: by_kind(ozon)[kind] + by_kind(wb).get(kind, 0) for kind in by_kind(ozon)} == by_kind(everything)
+
+
 def test_long_list_is_cut_with_a_note(monkeypatch):
     monkeypatch.setattr(assistant, "SALES_LIMIT", 2)
 
@@ -109,6 +122,7 @@ def test_long_list_is_cut_with_a_note(monkeypatch):
     assert len(report["sales"]) == 2
     assert report["sales_count"] == 3
     assert report["totals"]["profit_rub"] == 1610
+    assert sum(row["amount_rub"] for row in report["expenses"]) == 1290
     assert "первые 2 продаж из 3" in report["note"]
 
 

@@ -5,6 +5,7 @@ MARKETPLACES = ["Ozon", "WB"]
 MIN_DAY = date(2020, 1, 1)
 MAX_QTY = 1_000_000
 MAX_RUB = 100_000_000
+MAX_QUESTION = 1000
 
 
 class FormError(Exception):
@@ -25,6 +26,13 @@ def parse_day(text: str, field: str) -> date:
     if day < MIN_DAY:
         raise FormError(f"{field}: дата должна быть не раньше {MIN_DAY:%d.%m.%Y}")
     return day
+
+
+def parse_question(text: str) -> str:
+    question = text.strip()
+    if not 1 <= len(question) <= MAX_QUESTION:
+        raise FormError(f"Напишите вопрос длиной до {MAX_QUESTION} знаков")
+    return question
 
 
 def parse_qty(text: str) -> int:
