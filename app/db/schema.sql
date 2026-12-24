@@ -61,6 +61,7 @@ CREATE INDEX IF NOT EXISTS sales_product ON sales (product_id);
 CREATE INDEX IF NOT EXISTS sales_day ON sales (day);
 CREATE INDEX IF NOT EXISTS allocations_receipt ON fifo_allocations (receipt_id);
 
+-- LATERAL, а не подзапросы в SELECT: их PostgreSQL повторяет для каждой колонки, где нужна сумма
 CREATE OR REPLACE VIEW sale_results AS
 SELECT *, revenue_kop - cost_kop - expenses_kop AS profit_kop
 FROM (
@@ -74,10 +75,18 @@ FROM (
         s.unit_price_kop,
         s.external_id,
         s.qty * s.unit_price_kop AS revenue_kop,
-        (SELECT SUM(a.qty * a.unit_cost_kop)
-         FROM fifo_allocations a WHERE a.sale_id = s.id)::bigint AS cost_kop,
-        (SELECT COALESCE(SUM(e.amount_kop), 0)
-         FROM sale_expenses e WHERE e.sale_id = s.id)::bigint AS expenses_kop
+        lots.cost_kop,
+        spent.expenses_kop
     FROM sales s
     JOIN products p ON p.id = s.product_id
+    CROSS JOIN LATERAL (
+        SELECT SUM(a.qty * a.unit_cost_kop)::bigint AS cost_kop
+        FROM fifo_allocations a
+        WHERE a.sale_id = s.id
+    ) AS lots
+    CROSS JOIN LATERAL (
+        SELECT COALESCE(SUM(e.amount_kop), 0)::bigint AS expenses_kop
+        FROM sale_expenses e
+        WHERE e.sale_id = s.id
+    ) AS spent
 ) AS sale;

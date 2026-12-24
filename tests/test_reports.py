@@ -1,3 +1,5 @@
+import re
+
 from app.inventory.operations import add_sale
 from app.reports import queries
 from tests.helpers import MONTH, PRODUCT_A, dec, metrics, stock
@@ -64,3 +66,12 @@ def test_sale_at_zero_price_has_no_margin(conn):
 
     assert metrics(queries.totals(conn, *day)) == (0, 1000, 0, -1000, None)
     assert metrics(queries.sales(conn, *day)[0]) == (0, 1000, 0, -1000, None)
+
+
+def test_report_counts_each_sum_once(conn):
+    period = {"start": MONTH[0], "end": MONTH[1]}
+    rows = conn.execute("EXPLAIN " + queries.BY_PRODUCT, period)
+    plan = "\n".join(row["QUERY PLAN"] for row in rows)
+
+    assert len(re.findall(r"on fifo_allocations\b", plan)) == 1
+    assert len(re.findall(r"on sale_expenses\b", plan)) == 1
