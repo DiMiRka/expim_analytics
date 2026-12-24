@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "expim-reports": {
+      "command": "docker",
+      "args": ["compose", "exec", "-T", "app", "python", "-m", "app.assistant.server"]
+    }
+  }
+}

@@ -15,6 +15,13 @@ def connect(**options) -> psycopg.Connection:
     return psycopg.connect(DATABASE_URL, autocommit=True, row_factory=dict_row, **options)
 
 
+def connect_read_only() -> psycopg.Connection:
+    """Любая попытка записи через это соединение завершится ошибкой PostgreSQL"""
+    conn = connect()
+    conn.execute("SET default_transaction_read_only = on")
+    return conn
+
+
 def create_schema(conn: psycopg.Connection) -> None:
     with conn.transaction():
         conn.execute(SCHEMA.read_text(encoding="utf-8"))

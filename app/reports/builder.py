@@ -14,21 +14,19 @@ class PeriodError(Exception):
 
 def build_report(conn: psycopg.Connection, start: date | None, end: date | None) -> dict:
     with snapshot(conn):
-        start, end = _resolve_period(conn, start, end)
-        stock = queries.stock(conn, end)
+        summary = _summary(conn, start, end)
+        period = summary["start"], summary["end"]
         return {
-            "start": start,
-            "end": end,
-            "totals": queries.totals(conn, start, end),
-            "by_product": queries.by_product(conn, start, end),
-            "by_marketplace": queries.by_marketplace(conn, start, end),
-            "expenses": queries.expenses_by_kind(conn, start, end),
-            "stock": stock,
-            "reconciliation": reconcile(conn, end, stock),
-            "sales": queries.sales(conn, start, end),
-            "receipts": queries.receipts(conn, start, end),
+            **summary,
+            "sales": queries.sales(conn, *period),
+            "receipts": queries.receipts(conn, *period),
             "sync_runs": queries.sync_runs(conn),
         }
+
+
+def build_summary(conn: psycopg.Connection, start: date | None, end: date | None) -> dict:
+    with snapshot(conn):
+        return _summary(conn, start, end)
 
 
 def build_details(conn: psycopg.Connection, start: date, end: date, **filters) -> dict:
@@ -43,6 +41,21 @@ def build_details(conn: psycopg.Connection, start: date, end: date, **filters) -
             "lots": _group_by_sale(queries.sale_lots(conn, ids)),
             "expenses": _group_by_sale(queries.sale_expenses(conn, ids)),
         }
+
+
+def _summary(conn: psycopg.Connection, start: date | None, end: date | None) -> dict:
+    start, end = _resolve_period(conn, start, end)
+    stock = queries.stock(conn, end)
+    return {
+        "start": start,
+        "end": end,
+        "totals": queries.totals(conn, start, end),
+        "by_product": queries.by_product(conn, start, end),
+        "by_marketplace": queries.by_marketplace(conn, start, end),
+        "expenses": queries.expenses_by_kind(conn, start, end),
+        "stock": stock,
+        "reconciliation": reconcile(conn, end, stock),
+    }
 
 
 def _resolve_period(

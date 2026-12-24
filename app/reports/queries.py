@@ -109,6 +109,12 @@ SELECT MIN(day) AS first, MAX(day) AS last
 FROM (SELECT day FROM receipts UNION ALL SELECT day FROM sales) AS operation
 """
 
+PRODUCT_NAME = """
+SELECT name
+FROM products
+WHERE id = %(product_id)s
+"""
+
 SYNC_RUNS = """
 SELECT *
 FROM sync_runs
@@ -174,6 +180,11 @@ def sale_expenses(conn: psycopg.Connection, sale_ids: list[int]) -> list[dict]:
 
 def sync_runs(conn: psycopg.Connection) -> list[dict]:
     return conn.execute(SYNC_RUNS).fetchall()
+
+
+def product_name(conn: psycopg.Connection, product_id: int) -> str | None:
+    row = conn.execute(PRODUCT_NAME, {"product_id": product_id}).fetchone()
+    return row and row["name"]
 
 
 def operations_period(conn: psycopg.Connection) -> tuple[date | None, date | None]:
