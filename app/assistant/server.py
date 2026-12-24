@@ -1,8 +1,9 @@
 from collections import Counter
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from contextlib import contextmanager
 from datetime import date
 from decimal import Decimal
+from itertools import chain
 from typing import Any, Literal
 
 import psycopg
@@ -13,7 +14,7 @@ from mcp_types import ToolAnnotations
 from app.db.connection import connect_read_only
 from app.formatting import EXPENSE_NAMES
 from app.reports import queries
-from app.reports.builder import PeriodError, build_details, build_summary
+from app.reports.builder import PeriodError, build_details, build_profit, build_summary
 
 SALES_LIMIT = 100
 READ_ONLY = ToolAnnotations(read_only_hint=True, open_world_hint=False)
@@ -34,19 +35,19 @@ server = MCPServer(
 
 @server.tool(title="Прибыль за период", annotations=READ_ONLY)
 def profit_report(start: date | None = None, end: date | None = None) -> dict[str, Any]:
-    """Выручка, себестоимость, расходы, прибыль и маржа: итог, по товарам, по площадкам, расходы по видам.
+    """Выручка, себестоимость, расходы, прибыль и маржа: итог, по товарам и по площадкам.
 
-    Виды расходов здесь только общие. Комиссию, логистику и рекламу одной площадки или товара даёт sales_details.
+    Расходы по видам (комиссия, логистика, реклама) есть и общие, и у каждого товара и площадки, в поле expenses.
     Без дат отчёт строится по всем операциям.
     """
     with _database() as conn:
-        report = build_summary(conn, start, end)
+        report = build_profit(conn, start, end)
     return {
         "start": report["start"],
         "end": report["end"],
         "totals": _in_rubles(report["totals"]),
-        "by_product": [_in_rubles(row) for row in report["by_product"]],
-        "by_marketplace": [_in_rubles(row) for row in report["by_marketplace"]],
+        "by_product": [_with_expenses(row, report, "product_id") for row in report["by_product"]],
+        "by_marketplace": [_with_expenses(row, report, "marketplace") for row in report["by_marketplace"]],
         "expenses": _expenses(report["expenses"]),
         "reconciliation": _reconciliation(report),
     }
@@ -93,7 +94,7 @@ def sales_details(
         "product": product,
         "marketplace": marketplace,
         "totals": _in_rubles(details["totals"]),
-        "expenses": _expenses(_total_by_kind(details["expenses"])),
+        "expenses": _expenses(_total_by_kind(chain.from_iterable(details["expenses"].values()))),
         "sales_count": len(sales),
         "sales": [
             {
@@ -136,12 +137,17 @@ def _in_rubles(row: dict) -> dict:
     return result
 
 
-def _total_by_kind(expenses_by_sale: dict[int, list[dict]]) -> list[dict]:
+def _with_expenses(row: dict, report: dict, key: str) -> dict:
+    own = (expense for expense in report["split_expenses"] if expense[key] == row[key])
+    return {**_in_rubles(row), "expenses": _expenses(_total_by_kind(own))}
+
+
+def _total_by_kind(expenses: Iterable[dict]) -> list[dict]:
     total = Counter()
-    for rows in expenses_by_sale.values():
-        for row in rows:
-            total[row["kind"]] += row["amount_kop"]
-    return [{"kind": kind, "amount_kop": amount} for kind, amount in total.most_common()]
+    for expense in expenses:
+        total[expense["kind"]] += expense["amount_kop"]
+    largest_first = sorted(total.items(), key=lambda item: (-item[1], item[0]))
+    return [{"kind": kind, "amount_kop": amount} for kind, amount in largest_first]
 
 
 def _expenses(rows: list[dict]) -> list[dict]:

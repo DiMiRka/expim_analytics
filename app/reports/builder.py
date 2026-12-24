@@ -29,6 +29,13 @@ def build_summary(conn: psycopg.Connection, start: date | None, end: date | None
         return _summary(conn, start, end)
 
 
+def build_profit(conn: psycopg.Connection, start: date | None, end: date | None) -> dict:
+    with snapshot(conn):
+        summary = _summary(conn, start, end)
+        expenses = queries.expenses_by_product_and_marketplace(conn, summary["start"], summary["end"])
+        return {**summary, "split_expenses": expenses}
+
+
 def build_details(conn: psycopg.Connection, start: date, end: date, **filters) -> dict:
     with snapshot(conn):
         sales = queries.sales(conn, start, end, **filters)

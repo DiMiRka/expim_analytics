@@ -106,12 +106,24 @@ def test_marketplace_expenses_are_split_by_kind():
 
     ozon, wb = (answer("sales_details", **december, marketplace=name) for name in ("Ozon", "WB"))
     everything = answer("profit_report")
+    by_marketplace = {row["marketplace"]: row for row in everything["by_marketplace"]}
 
     def by_kind(report):
         return {row["kind"]: row["amount_rub"] for row in report["expenses"]}
 
+    assert by_kind(by_marketplace["Ozon"]) == by_kind(ozon) == {"Комиссия": 540, "Логистика": 220, "Реклама": 230}
+    assert by_kind(by_marketplace["WB"]) == by_kind(wb) == {"Комиссия": 150, "Логистика": 50, "Реклама": 100}
     assert sum(by_kind(wb).values()) == wb["totals"]["expenses_rub"] > 0
     assert {kind: by_kind(ozon)[kind] + by_kind(wb).get(kind, 0) for kind in by_kind(ozon)} == by_kind(everything)
+
+
+def test_product_expenses_are_split_by_kind():
+    report = answer("profit_report")
+
+    for row in report["by_product"]:
+        details = answer("sales_details", start="2026-12-01", end="2026-12-07", product_id=row["product_id"])
+        assert row["expenses"] == details["expenses"]
+        assert sum(expense["amount_rub"] for expense in row["expenses"]) == row["expenses_rub"]
 
 
 def test_long_list_is_cut_with_a_note(monkeypatch):

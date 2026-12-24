@@ -48,6 +48,14 @@ GROUP BY e.kind
 ORDER BY amount_kop DESC, e.kind
 """
 
+EXPENSES_BY_PRODUCT_AND_MARKETPLACE = """
+SELECT s.product_id, s.marketplace, e.kind, SUM(e.amount_kop)::bigint AS amount_kop
+FROM sale_expenses e
+JOIN sales s ON s.id = e.sale_id
+WHERE s.day BETWEEN %(start)s AND %(end)s
+GROUP BY s.product_id, s.marketplace, e.kind
+"""
+
 STOCK = """
 WITH lots AS (
     SELECT
@@ -156,6 +164,10 @@ def by_marketplace(conn: psycopg.Connection, start: date, end: date) -> list[dic
 
 def expenses_by_kind(conn: psycopg.Connection, start: date, end: date) -> list[dict]:
     return conn.execute(EXPENSES_BY_KIND, _period(start, end)).fetchall()
+
+
+def expenses_by_product_and_marketplace(conn: psycopg.Connection, start: date, end: date) -> list[dict]:
+    return conn.execute(EXPENSES_BY_PRODUCT_AND_MARKETPLACE, _period(start, end)).fetchall()
 
 
 def stock(conn: psycopg.Connection, as_of: date) -> list[dict]:
