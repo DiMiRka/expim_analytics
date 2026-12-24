@@ -1,0 +1,10 @@
+.venv/
+.idea/
+__pycache__/
+.pytest_cache/
+
+*.db
+*.db-*
+
+*.pdf
+TEST_TASK_EXPIM_CONTEXT.md
