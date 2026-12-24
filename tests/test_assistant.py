@@ -51,9 +51,9 @@ def test_assistant_gets_only_reading_tools():
 
 
 def test_database_refuses_to_write():
-    with connection.connect_read_only() as conn:
-        with pytest.raises(psycopg.errors.ReadOnlySqlTransaction):
-            conn.execute("DELETE FROM sale_expenses")
+    refusal = pytest.raises(psycopg.errors.ReadOnlySqlTransaction)
+    with connection.connect_read_only() as conn, refusal:
+        conn.execute("DELETE FROM sale_expenses")
 
 
 def test_profit_report_gives_control_figures_in_rubles():

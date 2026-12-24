@@ -1,0 +1,35 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Линтер
+        run: pipx run ruff==0.17.8 check .
+
+      - name: Запуск по README
+        run: docker compose up -d --build --wait
+
+      - name: Контрольные цифры на странице
+        run: |
+          page=$(curl -fsS --retry 10 --retry-delay 1 --retry-all-errors http://127.0.0.1:8055)
+          grep "23,33%" <<< "$page" || { echo "На странице нет маржи 23,33% из задания"; exit 1; }
+          grep "Цифры сходятся" <<< "$page" || { echo "Сверка нашла расхождение"; exit 1; }
+
+      - name: Тесты
+        run: docker compose exec -T app pytest
+
+      - name: Журнал приложения при ошибке
+        if: failure()
+        run: docker compose logs

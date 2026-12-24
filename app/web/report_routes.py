@@ -3,9 +3,9 @@ from datetime import date
 from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse
 
+from app import formatting
 from app.inventory.products import list_products
 from app.reports.builder import PeriodError, build_details, build_report
-from app import formatting
 from app.web.dependencies import Conn
 from app.web.forms import FormError, parse_day
 from app.web.templating import templates

@@ -4,10 +4,10 @@ from app.integrations.sync import sync_sales
 from app.inventory.operations import add_receipt
 from app.reports import queries
 from app.reports.reconciliation import reconcile
-from tests.helpers import PRODUCT_A, dec
+from tests.helpers import MONTH, PRODUCT_A, dec
 
 
-def check(conn, as_of=dec(31)):
+def check(conn, as_of=MONTH[1]):
     result = reconcile(conn, as_of, queries.stock(conn, as_of))
     money, units, fifo = [bool(item["problems"]) for item in result["checks"]]
     return result, {"money": money, "units": units, "fifo": fifo}
