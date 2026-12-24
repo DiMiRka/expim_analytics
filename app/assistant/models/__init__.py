@@ -22,5 +22,5 @@ def load_model() -> ChatModel | None:
     # SDK провайдеров загружаются секундами, поэтому подключаем только выбранный
     module, adapter = ADAPTERS[provider]
     return getattr(import_module(f"{__name__}.{module}"), adapter)(
-        model, api_key, os.getenv("LLM_BASE_URL") or None
+        model, api_key, os.getenv("LLM_BASE_URL") or None, os.getenv("LLM_EFFORT") or None
     )

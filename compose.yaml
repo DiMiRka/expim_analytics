@@ -26,6 +26,7 @@ services:
       LLM_API_KEY: ${LLM_API_KEY:-}
       LLM_BASE_URL: ${LLM_BASE_URL:-}
       LLM_MODEL: ${LLM_MODEL:-}
+      LLM_EFFORT: ${LLM_EFFORT:-}
     ports:
       - "127.0.0.1:8055:8000"
     depends_on:

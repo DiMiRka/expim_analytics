@@ -169,7 +169,7 @@ def claude(content, stop_reason="end_turn"):
     }
 
 
-def connect(adapter, *responses, status=200, message="нет"):
+def connect(adapter, *responses, status=200, message="нет", effort=None):
     """Настоящий SDK, подменена только сеть"""
     sent, queue = [], list(responses)
 
@@ -178,7 +178,7 @@ def connect(adapter, *responses, status=200, message="нет"):
         return httpx2.Response(status, json=queue.pop(0) if queue else [{"error": {"message": message}}])
 
     client = httpx2.AsyncClient(transport=httpx2.MockTransport(handle))
-    return adapter("m", "secret-key", http_client=client), sent
+    return adapter("m", "secret-key", effort=effort, http_client=client), sent
 
 
 def test_gpt_protocol():
@@ -210,6 +210,22 @@ def test_claude_protocol():
     assert question == {"role": "user", "content": "Сколько заработали?"}
     assert called["content"][0]["signature"] == "подпись"
     assert [(r["tool_use_id"], r["is_error"]) for r in results["content"]] == [("a", False), ("b", False), ("c", True)]
+
+
+@pytest.mark.parametrize(
+    ("adapter", "response", "setting"),
+    [
+        (OpenAICompatibleModel, gpt({"role": "assistant", "content": "Да"}), {"reasoning_effort": "medium"}),
+        (ClaudeModel, claude([{"type": "text", "text": "Да"}]), {"output_config": {"effort": "medium"}}),
+    ],
+)
+def test_effort_is_sent_only_when_set(adapter, response, setting):
+    model, sent = connect(adapter, response, effort="medium")
+    ask(model)
+    plain, sent_without = connect(adapter, response)
+    ask(plain)
+
+    assert sent[0] == sent_without[0] | setting != sent_without[0]
 
 
 @pytest.mark.parametrize("adapter", [OpenAICompatibleModel, ClaudeModel])
@@ -246,7 +262,7 @@ def test_cut_or_empty_answer_is_not_shown(adapter, response):
 
 
 def test_model_is_chosen_in_environment(monkeypatch):
-    for name in ("LLM_PROVIDER", "LLM_API_KEY", "LLM_BASE_URL", "LLM_MODEL"):
+    for name in ("LLM_PROVIDER", "LLM_API_KEY", "LLM_BASE_URL", "LLM_MODEL", "LLM_EFFORT"):
         monkeypatch.delenv(name, raising=False)
     assert load_model() is None
 

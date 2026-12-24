@@ -19,8 +19,11 @@ logger = logging.getLogger(__name__)
 
 
 class ClaudeModel:
-    def __init__(self, model: str, api_key: str, base_url: str | None = None, http_client=None):
+    def __init__(
+        self, model: str, api_key: str, base_url: str | None = None, effort: str | None = None, http_client=None
+    ):
         self.name = model
+        self._effort = effort
         self._client = anthropic.AsyncAnthropic(
             api_key=api_key, base_url=base_url, http_client=http_client
         )
@@ -32,6 +35,7 @@ class ClaudeModel:
             response = await self._client.messages.create(
                 model=self.name,
                 max_tokens=MAX_ANSWER_TOKENS,
+                output_config={"effort": self._effort} if self._effort else anthropic.omit,
                 system=system,
                 messages=_to_native(messages),
                 tools=[

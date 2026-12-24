@@ -21,8 +21,11 @@ logger = logging.getLogger(__name__)
 class OpenAICompatibleModel:
     """GPT и все, кто повторяет его протокол: Gemini, OpenRouter, Groq, Mistral, Ollama"""
 
-    def __init__(self, model: str, api_key: str, base_url: str | None = None, http_client=None):
+    def __init__(
+        self, model: str, api_key: str, base_url: str | None = None, effort: str | None = None, http_client=None
+    ):
         self.name = model
+        self._effort = effort
         self._client = openai.AsyncOpenAI(
             api_key=api_key, base_url=base_url, http_client=http_client
         )
@@ -33,6 +36,7 @@ class OpenAICompatibleModel:
         try:
             response = await self._client.chat.completions.create(
                 model=self.name,
+                reasoning_effort=self._effort or openai.omit,
                 messages=[{"role": "system", "content": system}, *map(_to_native, messages)],
                 tools=[
                     {
