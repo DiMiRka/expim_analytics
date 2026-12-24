@@ -1,0 +1,61 @@
+CREATE TABLE IF NOT EXISTS products (
+    id   bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    name text NOT NULL UNIQUE
+);
+
+CREATE TABLE IF NOT EXISTS receipts (
+    id            bigint  GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    product_id    bigint  NOT NULL REFERENCES products (id),
+    day           date    NOT NULL,
+    qty           integer NOT NULL CHECK (qty > 0),
+    unit_cost_kop bigint  NOT NULL CHECK (unit_cost_kop >= 0)
+);
+
+CREATE TABLE IF NOT EXISTS sales (
+    id             bigint  GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    product_id     bigint  NOT NULL REFERENCES products (id),
+    marketplace    text    NOT NULL CHECK (marketplace IN ('Ozon', 'WB')),
+    day            date    NOT NULL,
+    qty            integer NOT NULL CHECK (qty > 0),
+    unit_price_kop bigint  NOT NULL CHECK (unit_price_kop >= 0)
+);
+
+CREATE TABLE IF NOT EXISTS sale_expenses (
+    sale_id    bigint NOT NULL REFERENCES sales (id),
+    kind       text   NOT NULL CHECK (kind IN ('commission', 'logistics', 'ads')),
+    amount_kop bigint NOT NULL CHECK (amount_kop >= 0),
+    PRIMARY KEY (sale_id, kind)
+);
+
+CREATE TABLE IF NOT EXISTS fifo_allocations (
+    sale_id       bigint  NOT NULL REFERENCES sales (id),
+    receipt_id    bigint  NOT NULL REFERENCES receipts (id),
+    qty           integer NOT NULL CHECK (qty > 0),
+    unit_cost_kop bigint  NOT NULL,
+    PRIMARY KEY (sale_id, receipt_id)
+);
+
+CREATE INDEX IF NOT EXISTS receipts_product ON receipts (product_id);
+CREATE INDEX IF NOT EXISTS sales_product ON sales (product_id);
+CREATE INDEX IF NOT EXISTS sales_day ON sales (day);
+CREATE INDEX IF NOT EXISTS allocations_receipt ON fifo_allocations (receipt_id);
+
+CREATE OR REPLACE VIEW sale_results AS
+SELECT *, revenue_kop - cost_kop - expenses_kop AS profit_kop
+FROM (
+    SELECT
+        s.id AS sale_id,
+        s.day,
+        s.marketplace,
+        s.product_id,
+        p.name AS product,
+        s.qty,
+        s.unit_price_kop,
+        s.qty * s.unit_price_kop AS revenue_kop,
+        (SELECT SUM(a.qty * a.unit_cost_kop)
+         FROM fifo_allocations a WHERE a.sale_id = s.id)::bigint AS cost_kop,
+        (SELECT COALESCE(SUM(e.amount_kop), 0)
+         FROM sale_expenses e WHERE e.sale_id = s.id)::bigint AS expenses_kop
+    FROM sales s
+    JOIN products p ON p.id = s.product_id
+) AS sale;
