@@ -2,8 +2,8 @@ from uuid import uuid4
 
 import pytest
 
-from app.db import connect, create_schema
-from app.seed import seed
+from app.db.connection import connect, create_schema
+from app.inventory.seed import seed
 
 
 @pytest.fixture

@@ -2,7 +2,7 @@ from datetime import date
 
 import psycopg
 
-from app.fifo import NotEnoughStock, Receipt, Sale, allocate
+from app.inventory.fifo import NotEnoughStock, Receipt, Sale, allocate
 
 
 class OperationRejected(Exception):

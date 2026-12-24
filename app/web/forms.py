@@ -1,6 +1,7 @@
 from datetime import date
 from decimal import Decimal, InvalidOperation
 
+MARKETPLACES = ["Ozon", "WB"]
 MIN_DAY = date(2020, 1, 1)
 MAX_QTY = 1_000_000
 MAX_RUB = 100_000_000
@@ -8,6 +9,12 @@ MAX_RUB = 100_000_000
 
 class FormError(Exception):
     pass
+
+
+def parse_choice(text: str, choices: list[str], field: str) -> str:
+    if text not in choices:
+        raise FormError(f"{field}: выберите из списка")
+    return text
 
 
 def parse_day(text: str, field: str) -> date:

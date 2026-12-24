@@ -168,7 +168,3 @@ def sale_expenses(conn: psycopg.Connection, sale_ids: list[int]) -> list[dict]:
 def operations_period(conn: psycopg.Connection) -> tuple[date | None, date | None]:
     row = conn.execute(OPERATIONS_PERIOD).fetchone()
     return row["first"], row["last"]
-
-
-def products(conn: psycopg.Connection) -> list[dict]:
-    return conn.execute("SELECT id, name FROM products ORDER BY name").fetchall()

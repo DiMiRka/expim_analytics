@@ -4,8 +4,8 @@ import re
 import pytest
 from fastapi.testclient import TestClient
 
-from app.forms import FormError, parse_money
-from app.main import app, get_conn
+from app.main import app
+from app.web.dependencies import get_conn
 
 SALE = {
     "product_id": "1", "marketplace": "WB", "day": "2026-12-08", "qty": "1",
@@ -103,16 +103,3 @@ def test_bad_sale_is_explained_and_not_saved(client, conn, change, message):
     assert message in text(response)
     assert 'value="2026-12-08"' in response.text or "day" in change
     assert conn.execute("SELECT count(*) AS n FROM sales").fetchone()["n"] == 3
-
-
-@pytest.mark.parametrize(
-    ("rub", "kop"), [("1500", 150_000), ("0.1", 10), ("1 500,50", 150_050), ("0", 0)]
-)
-def test_money_is_parsed_to_kopecks(rub, kop):
-    assert parse_money(rub, "Цена") == kop
-
-
-@pytest.mark.parametrize("rub", ["", "abc", "1.005", "NaN", "Infinity", "-1", "1e20"])
-def test_wrong_money_is_rejected(rub):
-    with pytest.raises(FormError):
-        parse_money(rub, "Цена")

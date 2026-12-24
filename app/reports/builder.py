@@ -1,0 +1,68 @@
+from collections import defaultdict
+from datetime import date
+
+import psycopg
+
+from app.db.connection import snapshot
+from app.reports import queries
+
+
+class PeriodError(Exception):
+    pass
+
+
+def build_report(conn: psycopg.Connection, start: date | None, end: date | None) -> dict:
+    with snapshot(conn):
+        start, end = _resolve_period(conn, start, end)
+        stock = queries.stock(conn, end)
+        return {
+            "start": start,
+            "end": end,
+            "totals": queries.totals(conn, start, end),
+            "by_product": queries.by_product(conn, start, end),
+            "by_marketplace": queries.by_marketplace(conn, start, end),
+            "expenses": queries.expenses_by_kind(conn, start, end),
+            "stock": stock,
+            "stock_kop": sum(lot["value_kop"] for lot in stock),
+            "sales": queries.sales(conn, start, end),
+            "receipts": queries.receipts(conn, start, end),
+        }
+
+
+def build_details(conn: psycopg.Connection, start: date, end: date, **filters) -> dict:
+    with snapshot(conn):
+        sales = queries.sales(conn, start, end, **filters)
+        ids = [sale["sale_id"] for sale in sales]
+        return {
+            "start": start,
+            "end": end,
+            "totals": queries.totals(conn, start, end, **filters),
+            "sales": sales,
+            "lots": _group_by_sale(queries.sale_lots(conn, ids)),
+            "expenses": _group_by_sale(queries.sale_expenses(conn, ids)),
+        }
+
+
+def _resolve_period(
+    conn: psycopg.Connection, start: date | None, end: date | None
+) -> tuple[date, date]:
+    """Без дат показывает все операции, с одной датой достраивает вторую границу"""
+    first, last = queries.operations_period(conn)
+    first, last = first or date.today(), last or date.today()
+    if start:
+        first = start
+        last = max(first, last)
+    if end:
+        last = end
+        if not start:
+            first = min(first, last)
+    if first > last:
+        raise PeriodError("Начало периода позже конца")
+    return first, last
+
+
+def _group_by_sale(rows: list[dict]) -> dict[int, list[dict]]:
+    grouped = defaultdict(list)
+    for row in rows:
+        grouped[row["sale_id"]].append(row)
+    return grouped

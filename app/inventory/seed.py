@@ -2,7 +2,7 @@ from datetime import date
 
 import psycopg
 
-from app.operations import add_receipt, add_sale
+from app.inventory.operations import add_receipt, add_sale
 
 PRODUCTS = ["Товар А", "Товар Б"]
 

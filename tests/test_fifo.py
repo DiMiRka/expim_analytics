@@ -1,13 +1,7 @@
-from datetime import date
-
 import pytest
 
-from app.fifo import Allocation, NotEnoughStock, Receipt, Sale, allocate
-
-
-def dec(day):
-    return date(2026, 12, day)
-
+from app.inventory.fifo import Allocation, NotEnoughStock, Receipt, Sale, allocate
+from tests.helpers import dec
 
 RECEIPTS_A = [Receipt(1, dec(1), 1, 800_00), Receipt(2, dec(3), 3, 1000_00)]
 RECEIPTS_B = [Receipt(3, dec(4), 5, 600_00)]
